@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>RemindHack</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheets">
+        <link rel="stylesheets" href="style.css"/>
+        <script src="app.js" defer></script>
+    </head>
+    <body>
+        <header>
+            <div>
+                <h1>SHIP_STATION<span class="badge">HACK CLUB</span></h1>
+            </div>
+            <div class="mono clock" id="clock">--:--:--</div>
+        </header>
+        <main class="grid">
+            <section>
+                <div class="pannel">
+                    <div class="pannel-header">
+                        <h2>// Currently Working On</h2>
+                        <span class="mono meta-label" id="project-count">0 active</span>
+                    </div>
+                    <form id="project-form">
+                        <input type="text" id="proj-name" placeholder="Project name (e.g. CLI Task Runner)" required />
+                        
+                    </form>
+                </div>
+            </section>
+        </main>
+    </body>
+</html>
