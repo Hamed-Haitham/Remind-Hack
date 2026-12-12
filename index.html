@@ -25,8 +25,23 @@
                     </div>
                     <form id="project-form">
                         <input type="text" id="proj-name" placeholder="Project name (e.g. CLI Task Runner)" required />
-                        
+                        <input type="text" id="proj-program" placeholder="Program / YSWS (e.g. Crossroads, Phantom)"/>
+                        <button type="submit">+ SET ACTIVE PROJECT</button>
                     </form>
+                    <div id="project-list" class="list-stack"></div>
+                </div>
+            </section>
+            <section>
+                <div class="panel">
+                    <div class="pannel-header">
+                        <h2>// Idea Scratchpad</h2>
+                        <span class="mono meta-label">[N] to focus</span>
+                    </div>
+                    <form id="idea-form">
+                        <input type="text" id="idea-input" placeholder="Quick project idea..." required />
+                        <button type="submit">+ SAVE IDEA</button>
+                    </form>
+                    <div id="idea-list" class="list-stack"></div>
                 </div>
             </section>
         </main>
