@@ -17,6 +17,21 @@
             <div class="mono clock" id="clock">--:--:--</div>
         </header>
         <main class="grid">
+            <div class="panel">
+                <div class="pannel-header">
+                    <h2>// Hourly Commit Timer</h2>
+                    <span class="mono meta-label" id="notif-status">ALERTS: OFF</span>
+                </div>
+                <div class="timer-display">
+                    <div class="mono timer-readout" id="timer-readout">60:00</div>
+                    <div class="mono meta-label" id="timer-sub">Waiting to start</div>
+                </div>
+                <div class="item-actions">
+                    <button type="button" id="commit-reset-btn">LOGGED COMMIT (RESET 60M)</button>
+                    <button type="button" class="secondary" id="timer-toggle-btn">PAUSE</button>
+                    <button type="button" class="secondary" id="enable-notif-btn">ENABLE ALERTS</button>
+                </div>
+            </div>
             <section>
                 <div class="pannel">
                     <div class="pannel-header">
