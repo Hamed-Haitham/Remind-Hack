@@ -16,7 +16,7 @@
  body {
     background: var(--bg);
     color: var(--ink);
-    font-family: 'Space Gortesk', sans-serif;
+    font-family: 'Space Grotesk', sans-serif;
     padding: 24px;
     max-width: 1100px;
     margin: 0 auto;
@@ -24,7 +24,8 @@
  header {
     display: flex;
     justify-content: space-between;
-    align-items: var(--border);
+    align-items: center;
+    border-bottom: var(--border);
     padding-bottom: 16px;
     margin-bottom: 24px;
  }
@@ -80,7 +81,7 @@
  }
  input:focus { outline: none; background: #fff;}
  button {
-    background: var(ink);
+    background: var(--ink);
     color: #fff;
     border: var(--border);
     padding: 8px 14px;
