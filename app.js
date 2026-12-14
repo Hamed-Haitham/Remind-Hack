@@ -5,7 +5,15 @@ setInterval (() => {
     }
 }, 1000);
 const STORAGE_KEY ='hc_ship_state';
-let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { projects: [], ideas:[]};
+const COMMIT_DURATION_MS = 60 * 60 * 1000;
+let state=JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+    projects: [],
+    ideas: [],
+    timerRunning: true,
+    timerEndAt: Date.now() + COMMIT_DURATION_MS,
+    remainingWhenPausedMs:COMMIT_DURATION_MS,
+    lastAlertedEndAt:null
+}
 function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     render();
@@ -44,6 +52,82 @@ function deleteProject(id) {
 function deleteIdea(id) {
     state.ideas = state.ideas.filter((i) => i.id !== id);
     saveState();
+}
+function updateNotifBadge() {
+    const statusEl = document.getElementById('notif-status');
+    if (!statusEl) return;
+    if (!('Notification' in window)) { statusEl.textContent = 'ALERTS: UNSUPPORTED';    
+    }else if (Notification.permission ==='granted'){statusEl.textContent = 'ALERTS: ON';
+    }else if (Notification.permission ==='denied'){statusEl.textContent = 'ALERTS: BLOCKED';   
+    }else { statusEl.textContent = 'ALERTS: OFF';}
+}
+async function enableNotifications() {
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'default') {await Notification.requestPermission();}
+    updateNotifBadge();
+}
+function sendCommitReminder() {
+    const activeProject = state.projects[0]?.name || 'your current project';
+    if ('Notification' in window && Notification.permission ==='granted') {
+        new Notification('HC // RemindHack: Time to commit!', {
+            body: `60m check-in for "${activeProject}". Push your progress!`
+        });
+    }
+}
+function resetCommitTimer() {
+    state.timerRunning = true;
+    state.timerEndAt = Date.now() + COMMIT_DURATION_MS;
+    state.remainingWhenPausedMs = COMMIT_DURATION_MS;
+    state.lastAlertedEndAt =null;
+    saveState();
+}
+function toggleTimer(){
+    if (state.timerRunning) {
+        const left =Math.max(0, state.timerEndAt - Date.now());
+        state.remainingWhenPausedMs = left;
+        state.timerRunning = false;
+    }else {
+        const startFrom = state.remainingWhenPausedMs > 0 ? state.remainingWhenPausedMs : COMMIT_DURATION_MS;
+        state.timerEndAt = Date.now() + startFrom;
+        state.timerRunning = true;
+        state.lastAlertedEndAt = null;
+    }
+    saveState();
+}
+function formatDuration(ms) {
+    const totalSec = Math.max(0, Math.ceil(ms / 1000));
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+function updateTimerUI() {
+    const readoutEl = document.getElementById('timer-readout');
+    const subEl = document.getElementById('timer-sub');
+    const toggleBtn = document.getElementById('timer-toggle-btn');
+    if (!readoutEl || !subEl || !toggleBtn) return;
+    let remainingMs = state.remainingWhenPausedMs;
+    if (state.timerRunning) {
+        remainingMs = state.timerEndAt - Date.now();
+        if(remainingMs <= 0) {
+            remainingMs =0;
+            readoutEl.classList.add('timer-readout--alert');
+            subEl.textContent = '60M REACHED - COMMIT YOUR CODE NOW';
+            if (state.lastAlertedEndAt !== state.timerEndAt) {
+                state.lastAlertedEndAt = state.timerEndAt;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                sendCommitReminder();
+            }
+        }else{
+            readoutEl.classList.remove('timer-readout--alert');
+            subEl.textContent ='Countdown active until next commit check';
+        }
+        toggleBtn.textContent ='PAUSE';
+    }else {
+        readoutEl.classList.remove('timer-readout--alert');
+        subEl.textContent ="Timer paused";
+        toggleBtn.textContent = 'RESUME';
+    }
+    readoutEl.textContent = formatDuration(remainingMs);
 }
 function createButton(label, className, onClick) {
     const btn = document.createElement('button');
@@ -110,4 +194,11 @@ document.addEventListener('keydown', (e) => {
         document.getElementById('idea-input').focus();
     }
 });
+
+document.getElementById('commit-reset-btn').addEventListener('click', resetCommitTimer);
+document.getElementById('timer-toggle-btn').addEventListener('click', toggleTimer);
+document.getElementById('enable-notif-btn').addEventListener('click', enableNotifications);
+setInterval(updateTimerUI, 1000);
 render();
+updateTimerUI();
+updateNotifBadge();
