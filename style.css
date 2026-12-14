@@ -115,3 +115,16 @@
     margin-top: 4px;
 }
 .item-actions { display: flex; gap: 6px;}
+.timer-display {
+   border: var(--border);
+   background: var(--bg);
+   padding: 16px;
+   margin-bottom: 12px;
+   text-align: center;
+}
+.timer-readout {
+   font-size: 40px;
+   font-weight: 700;
+   letter-spacing: 2px;
+}
+.timer-readout--alert {color: var(--hc-red);}
