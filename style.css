@@ -128,3 +128,11 @@
    letter-spacing: 2px;
 }
 .timer-readout--alert {color: var(--hc-red);}
+.item-link {
+   color: var(--ink);
+   font-family: 'JetBrains Mono', monospace;
+   font-size: 11px;
+   word-break: break-all;
+}
+.item-link:hover { color: var(--hc-red);}
+.item-col {min-width:0; flex:1;}
