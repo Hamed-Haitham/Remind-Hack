@@ -14,6 +14,8 @@ let state=JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
     remainingWhenPausedMs:COMMIT_DURATION_MS,
     lastAlertedEndAt:null
 }
+if (!Array.isArray(state.savedPrograms)) state.savedPrograms =[];
+let liveEvents = [];
 function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     render();
@@ -137,6 +139,96 @@ function createButton(label, className, onClick) {
     btn.addEventListener('click', onClick);
     return btn;
 }
+function formatGCalDate(date) { return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
+function buildSprintGCalUrl(project) {
+    const start =new Date();
+    const end =new Date(start.getTime() + 60 * 60 * 1000);
+    const params=new URLSearchParams ({
+        action: 'TEMPLATE',
+        text:`HC Sprint: ${project.name}`,
+        dates: `${formatGCalDate (start)}/${formatGCalDate(end)}`,
+        details: `Target program: ${project.program}\nReminder: commit code every 60 minutes`
+    });
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+async function fetchHackClubEvents() {
+    try{
+        const res = await fetch('https://events.hackclub.com/api/events/upcoming')
+        if (!res.ok) throw new Error('Network error');
+        const data = await res.json();
+        liveEvents = Array.isArray(data ) ? data.slice(0,6): [];
+    }catch{
+        liveEvents = [];
+    }
+    renderHCLinks();
+}
+document.getElementById('program-link-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const titleInput =document.getElementById('prog-link-title');
+    const urlInput = document.getElementById('prog-link-url');
+    const title = titleInput.value.trim();
+    const url =urlInput.value.trim();
+    if (!title || !url) return;
+    state.savedPrograms.unshift({ id: Date.now(), title, url});
+    e.target.reset();
+    saveState();
+});
+function deleteSavedProgram(id){state.savedPrograms = state.savedPrograms.filter((item) => item.id !== id); saveState();}
+function useProgramAsIdea(title){state.ideas.unshift({id:Date.now(), text:`build for ${title}`}); saveState();}
+function renderHCLinks() {
+    const listEl = document.getElementById('hc-links-list');
+    if (!listEl) return;
+    listEl.replaceChildren();
+    const combined = [
+        ...state.savedPrograms.map((p) => ({
+            id: p.id,
+            title: p.title,
+            url: p.url,
+            tag: 'SAVED',
+            custom: true
+        })),
+        ...liveEvents.map((ev, idx) => ({
+            id: ev.id || `live-${idx}`,
+            title: ev.name || 'Hack Club Event',
+            url: ev.url || 'https://events.hackclub.com',
+            tag: 'UPCOMING EVENT',
+            custom: false
+        }))
+    ];
+    if(!combined.length){
+        const empty = document.createElement('div');
+        empty.className = 'item-meta';
+        empty.textContent = 'No saved program links yet. Add one above or hit SYNC.';
+        listEl.appendChild(empty);
+        return;
+    }
+    combined.forEach((item)=>{
+        const row = document.createElement('div');
+        row.className ='item';
+        const col =document.createElement('div');
+        col.className = 'item-col';
+        const title = document.createElement('div');
+        title.className = 'item-title item-title--idea';
+        title.textContent = item.title;
+        const meta = document.createElement('div');
+        meta.className ='item-meta';
+        meta.textContent =`${item.tag}·`;
+        const link = document.createElement('a');
+        link.className = 'item-link';
+        link.href = item.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = item.url;
+        meta.appendChild(link);
+        col.append(title, meta);
+        const actions = document.createElement('div');
+        actions.className = 'item-actions';
+        actions.appendChild(createButton(' + IDEA', '', ()=> useProgramAsIdea(item.title)));
+        if (item.custom){actions.appendChild(createButton('X', 'secondary', ()=> deleteSavedProgram(item.id)));}
+        row.append(col, actions);
+        listEl.appendChild(row);
+    });
+}
 function render() {
     const projList = document.getElementById('project-list');
     const ideaList = document.getElementById('idea-list');
@@ -151,6 +243,13 @@ function render() {
         projList.appendChild(empty);
     }else {
         state.projects.forEach((p) => {
+            const doneBtn =createButton('SHIP / DONE', 'secondary', ()=> deleteProject(p.id));
+            row.append(info, doneBtn);
+            const gcalBtn = createButton('GCAL', '', ()=>{window.open(buildSprintGCalUrl(p), '_blank','noopener,noreferrer');});
+            const actions = document.createElement('div');
+            actions.className = 'item-actions';
+            actions.append(gcalBtn,  doneBtn);
+            row.append(info, actions);
             const row = document.createElement('div');
             row.className = 'item';
             const info = document.createElement('div');
@@ -161,8 +260,6 @@ function render() {
             meta.className = 'item-meta';
             meta.textContent = `TARGET: ${p.program}`;
             info.append(title, meta);
-            const doneBtn = createButton('SHIP / DONE', 'secondary', () => deleteProject(p.id));
-            row.append(info, doneBtn);
             projList.appendChild(row);
         });
     }
@@ -198,7 +295,10 @@ document.addEventListener('keydown', (e) => {
 document.getElementById('commit-reset-btn').addEventListener('click', resetCommitTimer);
 document.getElementById('timer-toggle-btn').addEventListener('click', toggleTimer);
 document.getElementById('enable-notif-btn').addEventListener('click', enableNotifications);
+document.getElementById('refresh-hc-btn').addEventListener('click', fetchHackClubEvents);
+fetchHackClubEvents();
 setInterval(updateTimerUI, 1000);
 render();
 updateTimerUI();
 updateNotifBadge();
+renderHCLinks();
